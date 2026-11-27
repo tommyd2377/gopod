@@ -38,6 +38,7 @@ export type EpisodeWithShow = ParsedEpisode & {
 };
 
 export type EpisodePlaybackState = {
+  dismissed?: boolean;
   played?: boolean;
   progress?: number;
   duration?: number;

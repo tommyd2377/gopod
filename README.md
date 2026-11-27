@@ -12,6 +12,7 @@ Production: https://podcast-app-livid.vercel.app/
 - Search a show’s entire RSS feed from its show page.
 - Play episodes with a persistent now-playing bar.
 - Resume unfinished episodes from **Continue Listening** on **All Episodes**.
+- Open episode details or remove individual entries from **Continue Listening**.
 - Refresh individual feeds or all saved feeds.
 - Export and import GoPod backup JSON files.
 - Store saved feeds, recent episode cache, and playback state locally in browser storage.

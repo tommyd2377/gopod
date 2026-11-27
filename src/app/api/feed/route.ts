@@ -27,7 +27,12 @@ export async function GET(request: NextRequest) {
     return errorResponse(validation.error, validation.status);
   }
 
-  const archive = request.nextUrl.searchParams.get("view") === "archive";
+  const view = request.nextUrl.searchParams.get("view");
+  const archive = view === "archive";
+  const episodeId = request.nextUrl.searchParams.get("id");
+  if (view === "episode" && !episodeId) {
+    return errorResponse("Missing episode ID.", 400);
+  }
   const rawOffset = request.nextUrl.searchParams.get("offset") ?? "0";
   const offset = Number(rawOffset);
   if (archive && (!/^\d+$/.test(rawOffset) || !Number.isSafeInteger(offset))) {
@@ -39,6 +44,14 @@ export async function GET(request: NextRequest) {
 
   try {
     const parsedFeed = await loadAndParseFeed(validation.url, controller.signal);
+    if (view === "episode") {
+      const episode = parsedFeed.episodes.find(
+        (item) => (item.guid || item.audioUrl) === episodeId,
+      );
+      return episode
+        ? NextResponse.json({ ...parsedFeed, episodes: [episode] })
+        : errorResponse("Episode not found in this feed.", 404);
+    }
     return NextResponse.json(archive
       ? archivePage(parsedFeed, offset, request.nextUrl.searchParams.get("q") ?? "")
       : limitFeedToRecentEpisodes(parsedFeed));

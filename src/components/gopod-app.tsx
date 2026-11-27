@@ -75,8 +75,10 @@ export function GoPodApp() {
   const [playback, setPlayback] = useState<PlaybackMap>({});
   const playbackRef = useRef<PlaybackMap>({});
   const [selectedEpisode, setSelectedEpisode] = useState<EpisodeWithShow | null>(null);
+  const [isOpeningLinkedEpisode, setIsOpeningLinkedEpisode] = useState(false);
+  const [linkedEpisodeError, setLinkedEpisodeError] = useState<string | null>(null);
   const detailHistoryRestoredRef = useRef(false);
-  const listReturnRef = useRef<{ scrollY: number; episodeKey: string } | null>(null);
+  const listReturnRef = useRef<{ scrollY: number; focusId: string } | null>(null);
   const [selectedView, setSelectedView] = useState<ViewKey>(ALL_EPISODES_VIEW);
   const selectedViewRef = useRef<ViewKey>(ALL_EPISODES_VIEW);
   const [episodeLimit, setEpisodeLimit] = useState(EPISODE_BATCH_SIZE);
@@ -226,6 +228,7 @@ export function GoPodApp() {
     storePlayback({
       ...currentPlayback,
       [episodeKey]: {
+        dismissed: previous?.dismissed,
         played,
         progress,
         duration: Number.isFinite(audio.duration)
@@ -291,18 +294,17 @@ export function GoPodApp() {
   );
   const inProgressEpisodes = useMemo(() => {
     const cachedEpisodes = new Map(allEpisodes.map((episode) => [getEpisodeKey(episode), episode]));
-    const savedFeedUrls = new Set(feeds.map((feed) => feed.feedUrl));
 
     return Object.entries(playback)
       .flatMap(([key, state]) => {
         const episode = cachedEpisodes.get(key) ?? state.episode;
-        if (!episode || !savedFeedUrls.has(episode.feedUrl) || state.played || (state.progress ?? 0) <= 0) {
+        if (!episode || state.dismissed || state.played || (state.progress ?? 0) <= 0) {
           return [];
         }
         return [{ episode, key, state }];
       })
       .sort((a, b) => episodeTimestamp(b.state.updatedAt) - episodeTimestamp(a.state.updatedAt));
-  }, [allEpisodes, feeds, playback]);
+  }, [allEpisodes, playback]);
 
   const selectedFeed = feeds.find((feed) => feed.feedUrl === selectedView);
   const selectedArchive = showArchive?.feedUrl === selectedView ? showArchive : null;
@@ -349,6 +351,9 @@ export function GoPodApp() {
 
   useEffect(() => {
     function restoreView() {
+      if (new URLSearchParams(window.location.search).has("episode")) {
+        return;
+      }
       const key = window.history.state?.gopodEpisodeKey;
       setSelectedEpisode(
         allEpisodes.find((episode) => getEpisodeKey(episode) === key) ??
@@ -369,32 +374,95 @@ export function GoPodApp() {
   }, [allEpisodes, visibleEpisodes, hydrated]);
 
   useEffect(() => {
+    let request: AbortController | undefined;
+    let cancelled = false;
+
+    async function openLinkedEpisode() {
+      request?.abort();
+      setLinkedEpisodeError(null);
+      const params = new URLSearchParams(window.location.search);
+      const episodeKey = params.get("episode");
+      const feedUrl = params.get("feed");
+
+      if (!params.has("episode")) {
+        setIsOpeningLinkedEpisode(false);
+        return;
+      }
+
+      setSelectedEpisode(null);
+      if (!episodeKey || !feedUrl) {
+        setIsOpeningLinkedEpisode(false);
+        setLinkedEpisodeError("This episode link is incomplete.");
+        return;
+      }
+
+      const controller = new AbortController();
+      request = controller;
+      setIsOpeningLinkedEpisode(true);
+      try {
+        const episode = await loadEpisode(feedUrl, episodeKey, controller.signal);
+        if (!controller.signal.aborted) {
+          setSelectedEpisode(episode);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setLinkedEpisodeError(getErrorMessage(error));
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsOpeningLinkedEpisode(false);
+        }
+      }
+    }
+
+    queueMicrotask(() => {
+      if (!cancelled) void openLinkedEpisode();
+    });
+    window.addEventListener("popstate", openLinkedEpisode);
+    return () => {
+      cancelled = true;
+      request?.abort();
+      window.removeEventListener("popstate", openLinkedEpisode);
+    };
+  }, []);
+
+  const selectedEpisodeKey = selectedEpisode ? getEpisodeKey(selectedEpisode) : null;
+  useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      if (selectedEpisode) {
+      if (selectedEpisodeKey) {
         window.scrollTo({ top: 0, behavior: "instant" });
         document.getElementById("episode-detail-title")?.focus({ preventScroll: true });
       } else if (listReturnRef.current) {
-        const { scrollY, episodeKey } = listReturnRef.current;
+        const { scrollY, focusId } = listReturnRef.current;
         window.scrollTo({ top: scrollY, behavior: "instant" });
-        document.getElementById(`${getEpisodeElementId(episodeKey)}-details`)
-          ?.focus({ preventScroll: true });
+        document.getElementById(focusId)?.focus({ preventScroll: true });
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [selectedEpisode]);
+  }, [selectedEpisodeKey]);
 
-  function openEpisodeDetails(episode: EpisodeWithShow) {
+  function openEpisodeDetails(episode: EpisodeWithShow, returnFocusId?: string) {
     const episodeKey = getEpisodeKey(episode);
+    const url = new URL(window.location.href);
+    const fromLink = url.searchParams.has("episode");
+    if (fromLink && selectedEpisode && getEpisodeKey(selectedEpisode) === episodeKey) {
+      return;
+    }
     if (!selectedEpisode) {
-      listReturnRef.current = { scrollY: window.scrollY, episodeKey };
+      listReturnRef.current = {
+        scrollY: window.scrollY,
+        focusId: returnFocusId ?? `${getEpisodeElementId(episodeKey)}-details`,
+      };
     }
     const nextState = {
       ...window.history.state,
       gopodEpisodeKey: episodeKey,
       gopodEpisode: episode,
     };
-    const url = `#${getEpisodeElementId(episodeKey)}`;
-    if (selectedEpisode) {
+    url.searchParams.delete("episode");
+    url.searchParams.delete("feed");
+    url.hash = getEpisodeElementId(episodeKey);
+    if (selectedEpisode && !fromLink) {
       window.history.replaceState(nextState, "", url);
     } else {
       window.history.pushState(nextState, "", url);
@@ -402,12 +470,52 @@ export function GoPodApp() {
     setSelectedEpisode(episode);
   }
 
+  async function openContinueEpisode(episode: EpisodeWithShow, focusId: string) {
+    openEpisodeDetails(episode, focusId);
+    if (episode.description) return;
+
+    const episodeKey = getEpisodeKey(episode);
+    try {
+      const fullEpisode = await loadEpisode(episode.feedUrl, episodeKey);
+      const state = window.history.state;
+      if (state?.gopodEpisodeKey === episodeKey && state.gopodEpisode?.feedUrl === episode.feedUrl) {
+        window.history.replaceState({ ...state, gopodEpisode: fullEpisode }, "");
+        setSelectedEpisode(fullEpisode);
+      }
+    } catch {
+      // The saved episode still opens and can play if its feed is unavailable.
+    }
+  }
+
   function closeEpisodeDetails() {
-    if (window.history.state?.gopodEpisodeKey) {
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("episode")) {
+      url.searchParams.delete("episode");
+      url.searchParams.delete("feed");
+      window.history.replaceState({
+        ...window.history.state,
+        gopodEpisodeKey: null,
+        gopodEpisode: null,
+      }, "", url);
+      setLinkedEpisodeError(null);
+      setSelectedEpisode(null);
+    } else if (window.history.state?.gopodEpisodeKey) {
       window.history.back();
     } else {
       setSelectedEpisode(null);
     }
+  }
+
+  function setContinueListeningDismissed(episodeKeys: string[], dismissed: boolean) {
+    const current = playbackRef.current;
+    const keys = episodeKeys.filter((key) => current[key] && Boolean(current[key].dismissed) !== dismissed);
+    if (keys.length === 0) return;
+
+    const next = { ...current };
+    for (const key of keys) {
+      next[key] = { ...current[key], dismissed };
+    }
+    storePlayback(next);
   }
 
   async function playEpisode(episode: EpisodeWithShow) {
@@ -446,6 +554,9 @@ export function GoPodApp() {
 
     try {
       await player.play();
+      if (activeEpisodeKeyRef.current === episodeKey) {
+        setContinueListeningDismissed([episodeKey], false);
+      }
       updateMediaSessionState(player, "playing");
     } catch {
       setActivePlayback({
@@ -579,10 +690,10 @@ export function GoPodApp() {
     updateActiveMediaSession(episode, audio);
   }
 
-  async function resumeActiveAudio(audio = playerRef.current) {
+  async function resumeActiveAudio(audio: HTMLAudioElement) {
     const episode = activeEpisodeRef.current;
 
-    if (!audio || !episode) {
+    if (!episode) {
       setActivePlayback(null);
       activeEpisodeKeyRef.current = null;
       return;
@@ -621,6 +732,9 @@ export function GoPodApp() {
 
     try {
       await audio.play();
+      if (activeEpisodeKeyRef.current === episodeKey) {
+        setContinueListeningDismissed([episodeKey], false);
+      }
       updateMediaSessionState(audio, "playing");
     } catch {
       setActivePlayback({
@@ -761,10 +875,15 @@ export function GoPodApp() {
 
   function removeFeed(feedUrl: string) {
     const feed = feeds.find((candidate) => candidate.feedUrl === feedUrl);
+    const episodeKeys = new Set(inProgressEpisodes
+      .filter(({ episode }) => episode.feedUrl === feedUrl)
+      .map(({ key }) => key));
 
     if (activePlayback?.episode.feedUrl === feedUrl) {
+      episodeKeys.add(activePlayback.key);
       pauseAndClearActiveAudio();
     }
+    setContinueListeningDismissed([...episodeKeys], true);
 
     setFeeds((currentFeeds) =>
       currentFeeds.filter((candidate) => candidate.feedUrl !== feedUrl),
@@ -955,7 +1074,7 @@ export function GoPodApp() {
 
   return (
     <main className="app-shell">
-      <div hidden={Boolean(selectedEpisode)}>
+      <div hidden={Boolean(selectedEpisode) || isOpeningLinkedEpisode}>
       <header className="app-header">
         <div>
           <p className="eyebrow">Local RSS player</p>
@@ -1112,25 +1231,47 @@ export function GoPodApp() {
             <section className="continue-listening" aria-labelledby="continue-listening-title">
               <h2 id="continue-listening-title">Continue Listening</h2>
               <ul className="continue-list">
-                {inProgressEpisodes.map(({ episode, key, state }) => (
-                  <li className="continue-episode" key={key}>
-                    <EpisodeArt episode={episode} />
-                    <div>
-                      <p className="continue-episode-title">{episode.title}</p>
-                      <p className="episode-meta">
-                        <span>{episode.showTitle}</span>
-                        <EpisodeTime episode={episode} playbackState={state} />
-                      </p>
-                    </div>
-                    <EpisodePlayButton
-                      activePlayback={activePlayback}
-                      episode={episode}
-                      onPlayEpisode={playEpisode}
-                      onToggleActivePlayback={toggleActivePlayback}
-                      playbackState={state}
-                    />
-                  </li>
-                ))}
+                {inProgressEpisodes.map(({ episode, key, state }) => {
+                  const titleId = `continue-${getEpisodeElementId(key)}-details`;
+                  return (
+                    <li className="continue-episode" key={key}>
+                      <EpisodeArt episode={episode} />
+                      <div>
+                        <h3 className="continue-episode-title">
+                          <button
+                            className="episode-title-button"
+                            id={titleId}
+                            onClick={() => void openContinueEpisode(episode, titleId)}
+                            type="button"
+                          >
+                            {episode.title}
+                          </button>
+                        </h3>
+                        <p className="episode-meta">
+                          <span>{episode.showTitle}</span>
+                          <EpisodeTime episode={episode} playbackState={state} />
+                        </p>
+                      </div>
+                      <div className="continue-episode-actions">
+                        <EpisodePlayButton
+                          activePlayback={activePlayback}
+                          episode={episode}
+                          onPlayEpisode={playEpisode}
+                          onToggleActivePlayback={toggleActivePlayback}
+                          playbackState={state}
+                        />
+                        <button
+                          aria-label={`Remove ${episode.title} from Continue Listening`}
+                          className="continue-remove-button"
+                          onClick={() => setContinueListeningDismissed([key], true)}
+                          type="button"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -1261,6 +1402,15 @@ export function GoPodApp() {
 
       </div>
 
+      {isOpeningLinkedEpisode && <LoadingState text="Opening episode…" />}
+      {linkedEpisodeError && (
+        <div className="notice error-notice" role="alert">
+          <p>{linkedEpisodeError}</p>
+          <button className="button secondary-button" onClick={closeEpisodeDetails} type="button">
+            Clear episode link
+          </button>
+        </div>
+      )}
       {selectedEpisode && error && (
         <p className="notice error-notice" role="alert">{error}</p>
       )}
@@ -1672,7 +1822,25 @@ async function loadFeed(feedUrl: string, archiveOffset?: number, archiveQuery = 
       query.set("q", archiveQuery);
     }
   }
-  const response = await fetch(`/api/feed?${query}`);
+  return requestFeed(query);
+}
+
+async function loadEpisode(feedUrl: string, episodeKey: string, signal?: AbortSignal): Promise<EpisodeWithShow> {
+  const feed = await requestFeed(new URLSearchParams({ url: feedUrl, view: "episode", id: episodeKey }), signal);
+  const episode = feed.episodes[0];
+  if (!episode || getEpisodeKey(episode) !== episodeKey) {
+    throw new Error("This episode could not be found in the show’s RSS feed.");
+  }
+  return {
+    ...episode,
+    feedUrl: feed.feedUrl,
+    showTitle: feed.title,
+    showImageUrl: feed.imageUrl,
+  };
+}
+
+async function requestFeed(query: URLSearchParams, signal?: AbortSignal) {
+  const response = await fetch(`/api/feed?${query}`, { signal });
   const payload = (await response.json().catch(() => null)) as {
     error?: string;
   } | null;
@@ -2131,6 +2299,7 @@ function isPlaybackState(value: unknown): value is EpisodePlaybackState {
   }
 
   return (
+    (typeof value.dismissed === "undefined" || typeof value.dismissed === "boolean") &&
     (typeof value.played === "undefined" ||
       typeof value.played === "boolean") &&
     (typeof value.progress === "undefined" ||
