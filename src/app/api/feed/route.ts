@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
   try {
     const parsedFeed = await loadAndParseFeed(validation.url, controller.signal);
     return NextResponse.json(archive
-      ? archivePage(parsedFeed, offset)
+      ? archivePage(parsedFeed, offset, request.nextUrl.searchParams.get("q") ?? "")
       : limitFeedToRecentEpisodes(parsedFeed));
   } catch (error) {
     if (error instanceof FeedRequestError) {

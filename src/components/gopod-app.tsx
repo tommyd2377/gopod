@@ -21,6 +21,7 @@ import {
 } from "@/lib/episode-catalog";
 import type {
   EpisodePlaybackState,
+  EpisodeWithShow,
   ParsedEpisode,
   ParsedFeed,
   SavedFeed,
@@ -45,12 +46,6 @@ type ShowArchive = {
   nextOffset: number | null;
 };
 type ViewKey = typeof ALL_EPISODES_VIEW | string;
-
-type EpisodeWithShow = ParsedEpisode & {
-  feedUrl: string;
-  showTitle: string;
-  showImageUrl?: string;
-};
 
 type ActivePlayback = {
   episode: EpisodeWithShow;
@@ -86,6 +81,9 @@ export function GoPodApp() {
   const selectedViewRef = useRef<ViewKey>(ALL_EPISODES_VIEW);
   const [episodeLimit, setEpisodeLimit] = useState(EPISODE_BATCH_SIZE);
   const [showArchive, setShowArchive] = useState<ShowArchive | null>(null);
+  const [archiveSearchInput, setArchiveSearchInput] = useState("");
+  const [archiveQuery, setArchiveQuery] = useState("");
+  const archiveQueryRef = useRef("");
   const [isLoadingArchive, setIsLoadingArchive] = useState(false);
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const archiveRequestRef = useRef(0);
@@ -120,7 +118,7 @@ export function GoPodApp() {
       setCache(
         pruneFeedCacheToRecentEpisodes(readStorage<FeedCache>(CACHE_KEY, {})),
       );
-      playbackRef.current = readStorage<PlaybackMap>(PLAYBACK_KEY, {});
+      playbackRef.current = parsePlaybackMap(readStorage<unknown>(PLAYBACK_KEY, {}));
       setPlayback(playbackRef.current);
       setHydrated(true);
     });
@@ -221,16 +219,30 @@ export function GoPodApp() {
     lastProgressSavedAtRef.current = now;
     const episodeKey = getEpisodeKey(episode);
     const currentPlayback = playbackRef.current;
+    const previous = currentPlayback[episodeKey];
+    const progress = Math.floor(audio.currentTime || 0);
+    const played = audio.ended || (progress === 0 && previous?.played);
 
     storePlayback({
       ...currentPlayback,
       [episodeKey]: {
-        ...currentPlayback[episodeKey],
-        progress: Math.floor(audio.currentTime || 0),
+        played,
+        progress,
         duration: Number.isFinite(audio.duration)
           ? Math.floor(audio.duration)
-          : currentPlayback[episodeKey]?.duration,
+          : previous?.duration,
         updatedAt: new Date().toISOString(),
+        episode: progress > 0 && !played ? {
+          guid: episode.guid,
+          title: episode.title,
+          pubDate: episode.pubDate,
+          duration: episode.duration,
+          audioUrl: episode.audioUrl,
+          imageUrl: episode.imageUrl,
+          feedUrl: episode.feedUrl,
+          showTitle: episode.showTitle,
+          showImageUrl: episode.showImageUrl,
+        } : undefined,
       },
     });
   }, [storePlayback]);
@@ -277,6 +289,20 @@ export function GoPodApp() {
     () => buildEpisodeList(feeds, cache),
     [cache, feeds],
   );
+  const inProgressEpisodes = useMemo(() => {
+    const cachedEpisodes = new Map(allEpisodes.map((episode) => [getEpisodeKey(episode), episode]));
+    const savedFeedUrls = new Set(feeds.map((feed) => feed.feedUrl));
+
+    return Object.entries(playback)
+      .flatMap(([key, state]) => {
+        const episode = cachedEpisodes.get(key) ?? state.episode;
+        if (!episode || !savedFeedUrls.has(episode.feedUrl) || state.played || (state.progress ?? 0) <= 0) {
+          return [];
+        }
+        return [{ episode, key, state }];
+      })
+      .sort((a, b) => episodeTimestamp(b.state.updatedAt) - episodeTimestamp(a.state.updatedAt));
+  }, [allEpisodes, feeds, playback]);
 
   const selectedFeed = feeds.find((feed) => feed.feedUrl === selectedView);
   const selectedArchive = showArchive?.feedUrl === selectedView ? showArchive : null;
@@ -290,8 +316,8 @@ export function GoPodApp() {
         [selectedView]: { ...selectedFeed, episodes: selectedArchive.episodes },
       }, false);
     }
-    return allEpisodes.filter((episode) => episode.feedUrl === selectedView);
-  }, [allEpisodes, selectedView, selectedFeed, selectedArchive]);
+    return archiveQuery ? [] : allEpisodes.filter((episode) => episode.feedUrl === selectedView);
+  }, [allEpisodes, archiveQuery, selectedView, selectedFeed, selectedArchive]);
   const displayedEpisodes = visibleEpisodes.slice(0, episodeLimit);
   const hasMoreEpisodes = visibleEpisodes.length > displayedEpisodes.length ||
     Boolean(selectedArchive && selectedArchive.nextOffset !== null);
@@ -402,7 +428,8 @@ export function GoPodApp() {
       player.pause();
       activeEpisodeRef.current = episode;
       activeEpisodeKeyRef.current = episodeKey;
-      pendingStartTimeRef.current = playback[episodeKey]?.progress ?? 0;
+      const savedPlayback = playbackRef.current[episodeKey];
+      pendingStartTimeRef.current = savedPlayback?.played ? 0 : savedPlayback?.progress ?? 0;
       lastProgressSavedAtRef.current = 0;
       player.src = episode.audioUrl;
       player.load();
@@ -481,7 +508,6 @@ export function GoPodApp() {
       storePlayback({
         ...currentPlayback,
         [episodeKey]: {
-          ...currentPlayback[episodeKey],
           played: true,
           progress: duration,
           duration,
@@ -504,11 +530,11 @@ export function GoPodApp() {
       return;
     }
 
-    const progress =
-      pendingStartTimeRef.current ?? playback[getEpisodeKey(episode)]?.progress ?? 0;
+    const savedPlayback = playbackRef.current[getEpisodeKey(episode)];
+    const progress = pendingStartTimeRef.current ?? (savedPlayback?.played ? 0 : savedPlayback?.progress ?? 0);
     const duration = audio.duration;
 
-    if (progress > 0 && (!duration || progress < duration - 2)) {
+    if (progress > 0 && (!Number.isFinite(duration) || progress < duration)) {
       audio.currentTime = progress;
     }
 
@@ -563,7 +589,8 @@ export function GoPodApp() {
     }
 
     const episodeKey = getEpisodeKey(episode);
-    const savedProgress = playback[episodeKey]?.progress ?? 0;
+    const savedPlayback = playbackRef.current[episodeKey];
+    const savedProgress = savedPlayback?.played ? 0 : savedPlayback?.progress ?? 0;
     const resumeTime = Math.floor(audio.currentTime || savedProgress || 0);
 
     setError(null);
@@ -580,7 +607,7 @@ export function GoPodApp() {
       audio.currentTime =
         savedProgress > 0 &&
         Number.isFinite(audio.duration) &&
-        savedProgress < audio.duration - 2
+        savedProgress < audio.duration
           ? savedProgress
           : 0;
     }
@@ -761,21 +788,26 @@ export function GoPodApp() {
 
   function resetShowArchive() {
     archiveRequestRef.current += 1;
+    archiveQueryRef.current = "";
+    setArchiveQuery("");
+    setArchiveSearchInput("");
     setShowArchive(null);
     setArchiveError(null);
     setIsLoadingArchive(false);
   }
 
-  async function loadShowArchive(feedUrl: string, offset = 0) {
+  async function loadShowArchive(feedUrl: string, offset = 0, query = archiveQueryRef.current) {
     const requestId = ++archiveRequestRef.current;
     setIsLoadingArchive(true);
     setArchiveError(null);
     if (offset === 0) {
+      archiveQueryRef.current = query;
+      setArchiveQuery(query);
       setShowArchive(null);
       setEpisodeLimit(EPISODE_BATCH_SIZE);
     }
     try {
-      const page = await loadFeed(feedUrl, offset);
+      const page = await loadFeed(feedUrl, offset, query);
       if (requestId !== archiveRequestRef.current) {
         return;
       }
@@ -806,6 +838,19 @@ export function GoPodApp() {
     }
   }
 
+  function searchShow(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const query = archiveSearchInput.trim();
+    if (selectedFeed && query) {
+      void loadShowArchive(selectedFeed.feedUrl, 0, query);
+    }
+  }
+
+  function clearArchiveSearch(feedUrl: string) {
+    setArchiveSearchInput("");
+    void loadShowArchive(feedUrl, 0, "");
+  }
+
   function showMoreEpisodes() {
     if (displayedEpisodes.length < visibleEpisodes.length) {
       setEpisodeLimit((current) => current + EPISODE_BATCH_SIZE);
@@ -823,9 +868,8 @@ export function GoPodApp() {
     selectedViewRef.current = view;
     setSelectedView(view);
     setEpisodeLimit(EPISODE_BATCH_SIZE);
-    if (view === ALL_EPISODES_VIEW) {
-      resetShowArchive();
-    } else {
+    resetShowArchive();
+    if (view !== ALL_EPISODES_VIEW) {
       void loadShowArchive(view);
     }
     viewSwitchTimerRef.current = setTimeout(() => {
@@ -839,7 +883,7 @@ export function GoPodApp() {
       exportedAt: new Date().toISOString(),
       podcastEpisodesCache: cache,
       podcastFeeds: feeds,
-      podcastPlaybackState: playback,
+      podcastPlaybackState: playbackRef.current,
       version: BACKUP_VERSION,
     };
     const exportedAt = backup.exportedAt.slice(0, 10);
@@ -888,6 +932,7 @@ export function GoPodApp() {
         return;
       }
 
+      pauseAndClearActiveAudio();
       setFeeds([...backup.podcastFeeds].sort(sortFeedsByTitle));
       setCache(backup.podcastEpisodesCache);
       resetShowArchive();
@@ -1063,6 +1108,32 @@ export function GoPodApp() {
         </aside>
 
         <section className="episodes-panel" aria-live="polite">
+          {selectedView === ALL_EPISODES_VIEW && inProgressEpisodes.length > 0 && (
+            <section className="continue-listening" aria-labelledby="continue-listening-title">
+              <h2 id="continue-listening-title">Continue Listening</h2>
+              <ul className="continue-list">
+                {inProgressEpisodes.map(({ episode, key, state }) => (
+                  <li className="continue-episode" key={key}>
+                    <EpisodeArt episode={episode} />
+                    <div>
+                      <p className="continue-episode-title">{episode.title}</p>
+                      <p className="episode-meta">
+                        <span>{episode.showTitle}</span>
+                        <EpisodeTime episode={episode} playbackState={state} />
+                      </p>
+                    </div>
+                    <EpisodePlayButton
+                      activePlayback={activePlayback}
+                      episode={episode}
+                      onPlayEpisode={playEpisode}
+                      onToggleActivePlayback={toggleActivePlayback}
+                      playbackState={state}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <div className="episodes-heading">
             <div>
               <p className="eyebrow">
@@ -1070,7 +1141,9 @@ export function GoPodApp() {
               </p>
               <h2>
                 {showEpisodeLoadingState
-                  ? "Loading episodes"
+                  ? archiveQuery ? "Searching episodes" : "Loading episodes"
+                  : archiveQuery
+                  ? `${episodeCount} ${episodeCount === 1 ? "result" : "results"}`
                   : episodeCount === 1
                   ? "1 episode"
                   : `${episodeCount} episodes`}
@@ -1080,10 +1153,33 @@ export function GoPodApp() {
 
           {hydrated && feeds.length > 0 && (
             <p className="episode-scope">
-              {selectedFeed
+              {archiveQuery
+                ? `Results for “${archiveQuery}”`
+                : selectedFeed
                 ? "Browse this show’s available episodes, newest first."
                 : `New episodes from the last ${RECENT_EPISODE_DAYS} days.`}
             </p>
+          )}
+
+          {selectedFeed && (
+            <form className="episode-search" onSubmit={searchShow}>
+              <label className="sr-only" htmlFor="episode-search">Search this show</label>
+              <input
+                id="episode-search"
+                onChange={(event) => setArchiveSearchInput(event.target.value)}
+                placeholder="Search this show"
+                type="search"
+                value={archiveSearchInput}
+              />
+              <button className="button primary-button" disabled={!archiveSearchInput.trim()} type="submit">
+                Search
+              </button>
+              {archiveQuery && (
+                <button className="button secondary-button" onClick={() => clearArchiveSearch(selectedFeed.feedUrl)} type="button">
+                  Clear
+                </button>
+              )}
+            </form>
           )}
 
           {!hydrated && <EmptyState text="Loading your saved feeds." />}
@@ -1097,13 +1193,14 @@ export function GoPodApp() {
           )}
 
           {showEpisodeLoadingState && (
-            <LoadingState text={getLoadingMessage(isRefreshingAll, selectedFeed)} />
+            <LoadingState text={archiveQuery ? "Searching this show’s RSS feed..." : getLoadingMessage(isRefreshingAll, selectedFeed)} />
           )}
 
           {hydrated &&
             feeds.length > 0 &&
             visibleEpisodes.length === 0 &&
             !showEpisodeLoadingState &&
+            !archiveQuery &&
             (selectedFeedNeedsRefresh || allEpisodesNeedRefresh) && (
               <EmptyState text="Refresh to load episodes." />
             )}
@@ -1112,10 +1209,12 @@ export function GoPodApp() {
             feeds.length > 0 &&
             visibleEpisodes.length === 0 &&
             !showEpisodeLoadingState &&
-            !selectedFeedNeedsRefresh &&
+            (!selectedFeedNeedsRefresh || archiveQuery) &&
             !allEpisodesNeedRefresh &&
             !archiveError && (
-            <EmptyState text={selectedFeed
+            <EmptyState text={archiveQuery
+              ? "No matching episodes in this show’s RSS feed."
+              : selectedFeed
               ? "No episodes found in this feed."
               : `No episodes published in the last ${RECENT_EPISODE_DAYS} days. Open a show to browse older episodes.`} />
           )}
@@ -1153,7 +1252,7 @@ export function GoPodApp() {
                 onClick={showMoreEpisodes}
                 type="button"
               >
-                {isLoadingArchive ? "Loading episodes..." : selectedFeed ? "Load older episodes" : "Show more"}
+                {isLoadingArchive ? "Loading episodes..." : archiveQuery ? "Show more results" : selectedFeed ? "Load older episodes" : "Show more"}
               </button>
             )}
           </div>
@@ -1561,14 +1660,17 @@ function getEpisodePlayLabel(
     return activePlayback?.isPaused ? "Resume" : "Pause";
   }
 
-  return playbackState?.progress ? "Resume" : "Play";
+  return !playbackState?.played && playbackState?.progress ? "Resume" : "Play";
 }
 
-async function loadFeed(feedUrl: string, archiveOffset?: number) {
+async function loadFeed(feedUrl: string, archiveOffset?: number, archiveQuery = "") {
   const query = new URLSearchParams({ url: feedUrl });
   if (archiveOffset !== undefined) {
     query.set("view", "archive");
     query.set("offset", String(archiveOffset));
+    if (archiveQuery) {
+      query.set("q", archiveQuery);
+    }
   }
   const response = await fetch(`/api/feed?${query}`);
   const payload = (await response.json().catch(() => null)) as {
@@ -2034,7 +2136,8 @@ function isPlaybackState(value: unknown): value is EpisodePlaybackState {
     (typeof value.progress === "undefined" ||
       typeof value.progress === "number") &&
     (typeof value.duration === "undefined" ||
-      typeof value.duration === "number")
+      typeof value.duration === "number") &&
+    (typeof value.episode === "undefined" || isEpisodeWithShow(value.episode))
   );
 }
 

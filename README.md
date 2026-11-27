@@ -9,8 +9,9 @@ Production: https://podcast-app-livid.vercel.app/
 - Add podcast RSS feed URLs directly.
 - View the last 14 days of episodes together, or open a show to browse its RSS back catalog.
 - Load older show episodes in batches of 40, without an age cutoff.
+- Search a show’s entire RSS feed from its show page.
 - Play episodes with a persistent now-playing bar.
-- Resume episodes from saved playback progress.
+- Resume unfinished episodes from **Continue Listening** on **All Episodes**.
 - Refresh individual feeds or all saved feeds.
 - Export and import GoPod backup JSON files.
 - Store saved feeds, recent episode cache, and playback state locally in browser storage.
@@ -66,7 +67,9 @@ GoPod stores its app state in browser `localStorage`:
 
 The persistent episode cache contains only the last 14 days. Older show pages are fetched
 on demand and kept in memory for the selected show; switching shows releases those pages.
-Listening progress is stored separately and is retained for older episodes. A show's
-available history is limited to the episodes its publisher includes in the RSS feed.
+Listening progress is stored separately, together with the details needed to resume
+older episodes. If you started an older episode before Continue Listening was added,
+find and play it once to make it available there. Search and browse results are limited
+to the episodes the publisher includes in the RSS feed.
 
 Use the built-in export/import controls to move that local state between browsers or keep a backup.

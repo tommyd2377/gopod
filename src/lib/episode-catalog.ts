@@ -19,10 +19,17 @@ export function compareEpisodes(a: ParsedEpisode, b: ParsedEpisode) {
     a.title.localeCompare(b.title);
 }
 
-export function archivePage(feed: ParsedFeed, offset: number): ParsedFeed {
+export function archivePage(feed: ParsedFeed, offset: number, query = ""): ParsedFeed {
+  const searchTerms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const episodes = Array.from(new Map(
     feed.episodes.map((episode) => [episode.guid || episode.audioUrl, episode]),
-  ).values()).sort(compareEpisodes);
+  ).values())
+    .filter((episode) => {
+      const searchableText = [episode.title, episode.description, episode.episodeUrl]
+        .filter(Boolean).join(" ").toLowerCase();
+      return searchTerms.every((term) => searchableText.includes(term));
+    })
+    .sort(compareEpisodes);
   const nextOffset = offset + EPISODE_BATCH_SIZE;
   return {
     ...feed,

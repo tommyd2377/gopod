@@ -31,9 +31,16 @@ export type SavedFeed = {
   lastFetchedAt?: string;
 };
 
+export type EpisodeWithShow = ParsedEpisode & {
+  feedUrl: string;
+  showTitle: string;
+  showImageUrl?: string;
+};
+
 export type EpisodePlaybackState = {
   played?: boolean;
   progress?: number;
   duration?: number;
   updatedAt?: string;
+  episode?: EpisodeWithShow;
 };
