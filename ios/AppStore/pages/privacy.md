@@ -12,7 +12,9 @@ When you export a backup, GoPod creates a JSON file containing your saved feeds,
 
 When you add or refresh a feed, browse its episodes, or search a show, GoPod sends a request to its feed service hosted by Vercel. The request can include the feed URL, search terms, episode identifier, and paging information. The service requests the feed from its publisher and returns episode information to the app. Feed URLs can contain private tokens, so treat them and exported backups as sensitive.
 
-Vercel processes network and request information, which may include IP addresses and request URLs, to operate and protect the service. Request information may be retained in provider logs. The retention period depends on the service configuration. For more information, see the [Vercel Privacy Policy](https://vercel.com/legal/privacy-policy).
+The feed service’s runtime logs can contain the feed URL, show-search terms, episode identifier, request time, response status, and performance information. GoPod’s current hosting plan makes these logs available for one hour. If you add a private feed, its personal access link can appear in those logs. [Vercel runtime logs](https://vercel.com/docs/logs/runtime)
+
+Vercel also processes network information, including IP addresses and the approximate location derived from them, to protect the service. Security records have their own retention periods. GoPod uses request information to deliver feeds, troubleshoot problems, and keep the service secure. [Vercel Privacy Notice](https://vercel.com/legal/privacy-policy)
 
 Podcast audio and artwork are requested from the hosts identified by the feed. Those hosts and their service providers may receive your device’s IP address and information about those requests. Their own privacy practices apply. GoPod does not control the podcasts or the services that host them.
 

@@ -16,8 +16,22 @@ The feed and audio require an internet connection. GoPod uses its hosted feed se
 
 ## Publisher-only checks
 
-- The public feed, audio, artwork, support page, and privacy policy have returned HTTP 200 anonymously. The feed, audio, and artwork matched the local files. Keep the branch and assets available. The version 1.0 build 6 archive has been signed and verified, and the app record is in Prepare for Submission. The review notes and English (U.S.) listing fields have been saved.
+- The public feed, audio, artwork, support page, and privacy policy have returned HTTP 200 anonymously. The feed, audio, and artwork matched the local files. Keep the branch and assets available. Version 1.0 build 6 was attached in Prepare for Submission. The review notes, English (U.S.) listing fields, and screenshots have been saved.
 - Recommend No for social media and in-app user-generated content capabilities because the app has no posting or social features. Its user-selected external podcast feeds may carry mature audio. Complete the content questions with that availability in mind and resolve any uncertainty about Apple’s classification of external RSS audio. [Apple’s age-rating definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/)
 - The sample audio is original. Confirm rights for any artwork and screenshots used for review. Check publisher and service terms for third-party streams and be prepared to provide authorization on request. The ability to enter a public RSS URL does not establish permission for all content. [App Review Guidelines 5.2.2–5.2.3](https://developer.apple.com/app-store/review/guidelines/)
-- Before finalizing the privacy label, determine whether the Vercel project retains readable feed URLs, search queries, IP addresses, or other request data beyond servicing the request, including in runtime or security logs, drains, and integrations. If it does, map each retained field and its use to Apple’s data types and assess linkage and tracking. Separately assess aggregate metrics by their actual fields and use, including whether they identify a feed, user, or device. The project’s live retention and logging configuration remains unverified. [Apple App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/) · [Vercel Runtime Logs](https://vercel.com/docs/logs/runtime)
 - Confirm review contact, free pricing, and storefronts. Complete export-compliance questions for the final build. These notes do not apply account, price, or availability changes.
+
+## App Privacy
+
+On December 10, 2026, the GoPod project showed a Hobby plan and no detected integrations. Vercel documents a one-hour runtime log window on that plan. Request details can include query parameters, status, and timing. Vercel log drains require a higher plan. The firewall separately processes source IPs and provides a breakdown by country. The one-hour window applies specifically to runtime logs. This assessment used project settings, source code, and provider documentation without inspecting visitor records. [Runtime logs](https://vercel.com/docs/logs/runtime) · [Drains](https://vercel.com/docs/drains) · [Firewall observability](https://vercel.com/docs/vercel-firewall/firewall-observability)
+
+The publisher confirmed that GoPod uses this information only to deliver podcasts, troubleshoot problems, and protect the service. The unpublished App Store Connect draft and the signed build 7 archive both declare the six data types below for **App Functionality**, with **No** for tracking. Both use **Linked to the User** as the conservative answer because private feed URLs can identify individual subscribers and the service has no verified process for removing identifying details before logging. GoPod has no account system. [Apple App Privacy Details](https://developer.apple.com/app-store/app-privacy-details/)
+
+| App Store data type | What the feed service handles |
+| --- | --- |
+| Other User Content | The RSS URL a listener enters, which can include a personal subscription token. |
+| Search History | Words entered when searching a show’s archive. |
+| Product Interaction | Requests identify shows and sometimes individual episodes. Listening position stays on the device. |
+| Performance Data | Request and function timing. |
+| Other Diagnostic Data | Request failures, status codes, and network information used to troubleshoot or secure the service. |
+| Coarse Location | Approximate geography derived from the source IP, used by the hosting provider for security. |
