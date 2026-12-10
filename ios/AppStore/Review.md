@@ -4,7 +4,7 @@
 
 GoPod is an RSS podcast player. No account or login is required. The app has no in-app purchases, subscriptions, or advertising SDK. Podcast publishers may include their own advertising in audio.
 
-To try the app, paste this public sample feed URL into the feed field and tap Add Feed.
+A fresh install opens with an empty library. The shows pictured in the App Store screenshots are fictional examples. To try GoPod, paste this public sample feed URL into the feed field and tap Add Feed.
 
 https://raw.githubusercontent.com/tommyd2377/gopod/codex/iphone-app-store/ios/AppStore/demo/feed.xml
 
@@ -16,10 +16,11 @@ The feed and audio require an internet connection. GoPod uses its hosted feed se
 
 ## Publisher-only checks
 
-- The public feed, audio, artwork, support page, and privacy policy have returned HTTP 200 anonymously. The feed, audio, and artwork matched the local files. Keep the branch and assets available. Version 1.0 build 6 was attached in Prepare for Submission. The review notes, English (U.S.) listing fields, and screenshots have been saved.
-- Recommend No for social media and in-app user-generated content capabilities because the app has no posting or social features. Its user-selected external podcast feeds may carry mature audio. Complete the content questions with that availability in mind and resolve any uncertainty about Apple’s classification of external RSS audio. [Apple’s age-rating definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/)
-- The sample audio is original. Confirm rights for any artwork and screenshots used for review. Check publisher and service terms for third-party streams and be prepared to provide authorization on request. The ability to enter a public RSS URL does not establish permission for all content. [App Review Guidelines 5.2.2–5.2.3](https://developer.apple.com/app-store/review/guidelines/)
-- Confirm review contact, free pricing, and storefronts. Complete export-compliance questions for the final build. These notes do not apply account, price, or availability changes.
+- The public feed, audio, artwork, support page, and privacy policy have returned HTTP 200 anonymously. The feed, audio, and artwork matched the local files. Keep the branch and assets available. Apple processed build 7. A fresh GoPod 1.0 version page showed build 7 attached in Prepare for Submission. The English (U.S.) listing fields, screenshots, and original review notes are saved. The first-launch clarification above can be saved with the publisher’s review contact.
+- GoPod has no parental controls, age checks, in-app web browser, posting, social feed, chat, or location-sharing features. Listeners choose their own RSS feeds, which can include publisher sponsorships, explicit language, or other mature topics. Use those capabilities when reviewing the age-rating questions. The Soundcheck sample alone cannot establish how often listeners will encounter mature content. [Apple’s age-rating definitions](https://developer.apple.com/help/app-store-connect/reference/app-information/age-ratings-values-and-definitions/)
+- The screenshots show fictional podcast examples created for the iPhone simulator. Their episode copy and cover art were made for GoPod using geometric shapes and system fonts. The Soundcheck review audio is also original. For the Content Rights declaration, assess the separate permission to stream and display material from third-party feeds. [App Review Guidelines 5.2.2–5.2.3](https://developer.apple.com/app-store/review/guidelines/)
+- Build 7 uses Apple’s networking and media frameworks for encrypted connections. Its binary links system libraries and the app implements no separate cryptographic algorithm. For Apple’s encryption question, the corresponding choice is “None of the algorithms mentioned above.” The publisher confirms this answer in App Store Connect. [Apple’s export compliance reference](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption/)
+- The publisher will enter the private App Review contact, confirm content rights, finish the age rating, publish App Privacy, and choose pricing and storefronts. Hold submission until FilmPulse is available on the App Store.
 
 ## App Privacy
 
