@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>GoPod Soundcheck</title>
+    <description>An original audio sample for trying GoPod playback.</description>
+    <language>en-us</language>
+    <link>https://github.com/tommyd2377/gopod</link>
+    <itunes:author>GoPod</itunes:author>
+    <itunes:explicit>false</itunes:explicit>
+    <itunes:image href="https://raw.githubusercontent.com/tommyd2377/gopod/codex/iphone-app-store/public/icons/gopod-icon-512.png" />
+    <item>
+      <title>Soundcheck</title>
+      <description>A short sequence of original tones for testing playback, seeking, and Lock Screen controls.</description>
+      <guid isPermaLink="false">gopod-soundcheck-2026-12-10</guid>
+      <pubDate>Thu, 10 Dec 2026 15:36:31 GMT</pubDate>
+      <itunes:duration>1:15</itunes:duration>
+      <enclosure url="https://raw.githubusercontent.com/tommyd2377/gopod/codex/iphone-app-store/ios/AppStore/demo/soundcheck.m4a" type="audio/mp4" length="458445" />
+    </item>
+  </channel>
+</rss>

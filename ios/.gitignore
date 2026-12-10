@@ -1,0 +1,5 @@
+*.xcuserstate
+xcuserdata/
+DerivedData/
+# Local-only spoken audio from the first playback prototype.
+GoPod/Resources/GoPodSample.m4a

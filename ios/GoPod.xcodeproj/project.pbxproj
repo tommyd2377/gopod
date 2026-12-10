@@ -1,0 +1,59 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+		A10000000000000000000001 /* GoPodApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* GoPodApp.swift */; };
+		A10000000000000000000002 /* EpisodePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* EpisodePlayer.swift */; };
+		A10000000000000000000003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* Assets.xcassets */; };
+		A10000000000000000000005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* PrivacyInfo.xcprivacy */; };
+		A10000000000000000000008 /* PodcastLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* PodcastLibrary.swift */; };
+		A10000000000000000000009 /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* LibraryView.swift */; };
+		A1000000000000000000000A /* BackupControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* BackupControls.swift */; };
+		A20000000000000000000001 /* GoPodApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GoPodApp.swift; sourceTree = "<group>"; };
+		A20000000000000000000002 /* EpisodePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodePlayer.swift; sourceTree = "<group>"; };
+		A20000000000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A20000000000000000000005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A20000000000000000000006 /* GoPod.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GoPod.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000007 /* GoPod-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoPod-Info.plist"; sourceTree = "<group>"; };
+		A20000000000000000000008 /* PodcastLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastLibrary.swift; sourceTree = "<group>"; };
+		A20000000000000000000009 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		A2000000000000000000000A /* BackupControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupControls.swift; sourceTree = "<group>"; };
+		A30000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A40000000000000000000001 = {isa = PBXGroup; children = (A40000000000000000000002 /* GoPod */, A20000000000000000000007 /* GoPod-Info.plist */, A40000000000000000000004 /* Products */,); sourceTree = "<group>"; };
+		A40000000000000000000002 /* GoPod */ = {isa = PBXGroup; children = (A20000000000000000000001 /* GoPodApp.swift */, A20000000000000000000002 /* EpisodePlayer.swift */, A2000000000000000000000A /* BackupControls.swift */, A20000000000000000000009 /* LibraryView.swift */, A20000000000000000000008 /* PodcastLibrary.swift */, A40000000000000000000003 /* Resources */,); path = GoPod; sourceTree = "<group>"; };
+		A40000000000000000000003 /* Resources */ = {isa = PBXGroup; children = (A20000000000000000000003 /* Assets.xcassets */, A20000000000000000000005 /* PrivacyInfo.xcprivacy */,); path = Resources; sourceTree = "<group>"; };
+		A40000000000000000000004 /* Products */ = {isa = PBXGroup; children = (A20000000000000000000006 /* GoPod.app */,); name = Products; sourceTree = "<group>"; };
+		A50000000000000000000001 /* GoPod */ = {isa = PBXNativeTarget; buildConfigurationList = A90000000000000000000002; buildPhases = (A60000000000000000000001 /* Sources */, A30000000000000000000001 /* Frameworks */, A60000000000000000000002 /* Resources */,); buildRules = (); dependencies = (); name = GoPod; productName = GoPod; productReference = A20000000000000000000006 /* GoPod.app */; productType = "com.apple.product-type.application"; };
+		A70000000000000000000001 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2720; TargetAttributes = {A50000000000000000000001 = {CreatedOnToolsVersion = 27.2; }; }; }; buildConfigurationList = A90000000000000000000001; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base,); mainGroup = A40000000000000000000001; productRefGroup = A40000000000000000000004 /* Products */; projectDirPath = ""; projectRoot = ""; targets = (A50000000000000000000001 /* GoPod */,); };
+		A60000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* GoPodApp.swift in Sources */, A10000000000000000000002 /* EpisodePlayer.swift in Sources */, A1000000000000000000000A /* BackupControls.swift in Sources */, A10000000000000000000009 /* LibraryView.swift in Sources */, A10000000000000000000008 /* PodcastLibrary.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+		A60000000000000000000002 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000003 /* Assets.xcassets in Resources */, A10000000000000000000005 /* PrivacyInfo.xcprivacy in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
+		A80000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 5.0; }; name = Debug; };
+		A80000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_VERSION = 5.0; VALIDATE_PRODUCT = YES; }; name = Release; };
+		A80000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 6;
+				DEVELOPMENT_TEAM = VV282BA3AF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "GoPod-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = GoPod;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = me.thomasdevito.gopod;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A80000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 6; DEVELOPMENT_TEAM = VV282BA3AF; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = "GoPod-Info.plist"; INFOPLIST_KEY_CFBundleDisplayName = GoPod; INFOPLIST_KEY_UILaunchScreen_Generation = YES; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = me.thomasdevito.gopod; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; TARGETED_DEVICE_FAMILY = 1; }; name = Release; };
+		A90000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000001 /* Debug */, A80000000000000000000002 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A90000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (A80000000000000000000003 /* Debug */, A80000000000000000000004 /* Release */,); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = A70000000000000000000001 /* Project object */;
+}
