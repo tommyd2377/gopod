@@ -33,10 +33,10 @@ Your library and listening progress are saved on your device. Export a backup to
 podcast,rss,audio,player,shows,episodes,stream,listen,feed,background,spoken,controls
 ```
 
-## Publisher decisions before submission
+## Publisher handoff
 
 - The English (U.S.) listing fields, support URL, and privacy policy URL have been saved in App Store Connect. The public support and privacy links, sample RSS feed, audio, and artwork returned HTTP 200 anonymously. The sample files matched the local copies. Keep the public branch and those files available throughout review and distribution.
 - The publisher saved the age rating and content-rights declaration. See the [App Review handoff](Review.md#publisher-only-checks) for the rating and editorial choices.
 - The sample is an original GoPod audio asset. Use authorized artwork and content in screenshots and review materials. User-selected RSS feeds do not establish broad permission to stream every third-party podcast. Check applicable publisher and host terms, and provide authorization if Apple requests it. [App Review Guidelines 5.2.2–5.2.3](https://developer.apple.com/app-store/review/guidelines/)
 - The publisher confirmed that GoPod uses requests only to deliver podcasts, troubleshoot problems, and protect the service. The six saved App Privacy answers and their supporting evidence are in the [App Review handoff](Review.md#app-privacy).
-- The review contact and free pricing are saved. The availability summary shows 175 Available. See the [App Review handoff](Review.md#publisher-only-checks) for the draft submission status and release hold.
+- The review contact and free pricing are saved. The availability summary shows 175 Available. See the [App Review handoff](Review.md#publisher-only-checks) for the submission status and release setting.
